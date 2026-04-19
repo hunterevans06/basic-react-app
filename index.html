@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo App</title>
+
+  <!-- React + ReactDOM + Babel (CDN) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+      background: #f6f7f9;
+      color: #1f2937;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 48px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      text-align: center;
+      color: #111827;
+      letter-spacing: -0.01em;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .add-row input {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .add-row input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      padding: 10px 14px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: #374151;
+      border-color: #d1d5db;
+    }
+
+    .btn-secondary:hover {
+      background: #f3f4f6;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: #6b7280;
+      padding: 6px 10px;
+      border-color: transparent;
+    }
+
+    .btn-ghost:hover {
+      background: #f3f4f6;
+      color: #111827;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: #b91c1c;
+      padding: 6px 10px;
+      border-color: transparent;
+    }
+
+    .btn-danger:hover {
+      background: #fef2f2;
+    }
+
+    ul.todo-list {
+      list-style: none;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 4px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .todo-item:last-child {
+      border-bottom: none;
+    }
+
+    .todo-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #2563eb;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 15px;
+      color: #111827;
+      word-break: break-word;
+    }
+
+    .todo-text.completed {
+      color: #9ca3af;
+      text-decoration: line-through;
+    }
+
+    .edit-input {
+      flex: 1;
+      padding: 6px 10px;
+      font-size: 15px;
+      font-family: inherit;
+      border: 1px solid #2563eb;
+      border-radius: 6px;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #f3f4f6;
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .count {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 14px;
+      padding: 24px 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useRef, useEffect } = React;
+
+    // Initial array of todo objects — this is our single source of truth
+    const initialTodos = [
+      { id: 1, text: "Learn React", completed: true },
+      { id: 2, text: "Build a todo app", completed: false },
+      { id: 3, text: "Deploy to GitHub Pages", completed: false },
+    ];
+
+    function App() {
+      // Array of objects = source of data
+      const [todos, setTodos] = useState(initialTodos);
+      const [newTodoText, setNewTodoText] = useState("");
+      const [editingId, setEditingId] = useState(null);
+      const [editingText, setEditingText] = useState("");
+      const editInputRef = useRef(null);
+
+      // Focus the edit input whenever we enter edit mode
+      useEffect(() => {
+        if (editingId !== null && editInputRef.current) {
+          editInputRef.current.focus();
+          editInputRef.current.select();
+        }
+      }, [editingId]);
+
+      // Reactive count of incomplete todos (derived from the data array)
+      const remainingCount = useMemo(
+        () => todos.filter((t) => !t.completed).length,
+        [todos]
+      );
+
+      const hasCompleted = todos.some((t) => t.completed);
+
+      function addTodo() {
+        const text = newTodoText.trim();
+        if (!text) return;
+        const newTodo = {
+          id: Date.now(),
+          text: text,
+          completed: false,
+        };
+        setTodos((prev) => [...prev, newTodo]);
+        setNewTodoText(""); // clear input after adding
+      }
+
+      function handleNewKeyDown(e) {
+        if (e.key === "Enter") {
+          addTodo();
+        }
+      }
+
+      function toggleComplete(id) {
+        setTodos((prev) =>
+          prev.map((t) =>
+            t.id === id ? { ...t, completed: !t.completed } : t
+          )
+        );
+      }
+
+      function deleteTodo(id) {
+        setTodos((prev) => prev.filter((t) => t.id !== id));
+        if (editingId === id) {
+          setEditingId(null);
+          setEditingText("");
+        }
+      }
+
+      function startEditing(todo) {
+        setEditingId(todo.id);
+        setEditingText(todo.text);
+      }
+
+      function commitEdit() {
+        const text = editingText.trim();
+        if (!text) {
+          // If the user cleared the text, delete the todo instead
+          deleteTodo(editingId);
+          return;
+        }
+        setTodos((prev) =>
+          prev.map((t) =>
+            t.id === editingId ? { ...t, text: text } : t
+          )
+        );
+        setEditingId(null);
+        setEditingText("");
+      }
+
+      function cancelEdit() {
+        setEditingId(null);
+        setEditingText("");
+      }
+
+      function handleEditKeyDown(e) {
+        if (e.key === "Enter") {
+          commitEdit();
+        } else if (e.key === "Escape") {
+          cancelEdit();
+        }
+      }
+
+      function clearCompleted() {
+        setTodos((prev) => prev.filter((t) => !t.completed));
+      }
+
+      return (
+        <div className="app">
+          <h1>Todo App</h1>
+
+          <div className="card">
+            {/* Add new todo */}
+            <div className="add-row">
+              <input
+                type="text"
+                placeholder="What needs to be done?"
+                value={newTodoText}
+                onChange={(e) => setNewTodoText(e.target.value)}
+                onKeyDown={handleNewKeyDown}
+                aria-label="New todo"
+              />
+              <button className="btn-primary" onClick={addTodo}>
+                Add
+              </button>
+            </div>
+
+            {/* Todo list */}
+            {todos.length === 0 ? (
+              <p className="empty">No todos yet. Add one above!</p>
+            ) : (
+              <ul className="todo-list">
+                {todos.map((todo) => (
+                  <li key={todo.id} className="todo-item">
+                    <input
+                      type="checkbox"
+                      checked={todo.completed}
+                      onChange={() => toggleComplete(todo.id)}
+                      aria-label={`Mark ${todo.text} as ${
+                        todo.completed ? "incomplete" : "complete"
+                      }`}
+                    />
+
+                    {editingId === todo.id ? (
+                      <input
+                        ref={editInputRef}
+                        className="edit-input"
+                        type="text"
+                        value={editingText}
+                        onChange={(e) => setEditingText(e.target.value)}
+                        onKeyDown={handleEditKeyDown}
+                        onBlur={commitEdit}
+                        aria-label="Edit todo"
+                      />
+                    ) : (
+                      <span
+                        className={
+                          "todo-text" + (todo.completed ? " completed" : "")
+                        }
+                        onDoubleClick={() => startEditing(todo)}
+                      >
+                        {todo.text}
+                      </span>
+                    )}
+
+                    {editingId === todo.id ? (
+                      <button
+                        className="btn-ghost"
+                        onClick={commitEdit}
+                        aria-label="Save todo"
+                      >
+                        Save
+                      </button>
+                    ) : (
+                      <button
+                        className="btn-ghost"
+                        onClick={() => startEditing(todo)}
+                        aria-label="Edit todo"
+                      >
+                        Edit
+                      </button>
+                    )}
+
+                    <button
+                      className="btn-danger"
+                      onClick={() => deleteTodo(todo.id)}
+                      aria-label="Delete todo"
+                    >
+                      Delete
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {/* Footer: count + clear completed */}
+            <div className="footer">
+              <span className="count">
+                {remainingCount} {remainingCount === 1 ? "todo" : "todos"} left
+              </span>
+              {hasCompleted && (
+                <button className="btn-secondary" onClick={clearCompleted}>
+                  Clear completed todos
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
